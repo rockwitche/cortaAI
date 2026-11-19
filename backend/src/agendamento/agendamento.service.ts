@@ -1,3 +1,4 @@
+import { feature, limits } from '../plano/plan-access';
 import {
   Injectable,
   NotFoundException,
@@ -20,7 +21,7 @@ export class AgendamentoService {
 
   async contarAgendamentosMes(ownerId: string) {
     const user = await this.prisma.user.findUnique({ where: { id: ownerId } });
-    const plano = (user?.plano as PlanoType) || 'BASICO';
+    const plano = user?.planoExpiraEm && user.planoExpiraEm <= new Date() ? 'BASICO' : (user?.plano as PlanoType) || 'BASICO';
     const limites = PLANO_LIMITES[plano];
 
     const barbearias = await this.prisma.barbearia.findMany({
@@ -144,7 +145,7 @@ export class AgendamentoService {
         throw new BadRequestException('Este horário já está ocupado.');
       if (barbearia) {
         const limites =
-          PLANO_LIMITES[(barbearia.owner.plano as PlanoType) || 'BASICO'];
+          await limits(tx,barbearia.ownerId);
         if (limites.maxAgendamentosMes !== -1) {
           // Contar agendamentos do mês atual para as barbearias desse dono
           const barbearias = await tx.barbearia.findMany({
@@ -379,6 +380,8 @@ export class AgendamentoService {
 
   // Buscar clientes únicos das barbearias do dono
   async findClientesByOwner(ownerId: string) {
+    await feature(this.prisma,ownerId,'clientes');
+    const beneficios = await limits(this.prisma,ownerId);
     const barbearias = await this.prisma.barbearia.findMany({
       where: { ownerId },
       select: { id: true },
@@ -465,6 +468,7 @@ export class AgendamentoService {
     // Converter Sets e retornar array
     return Array.from(clientesMap.values()).map((c) => ({
       ...c,
+      totalGasto: beneficios.relatorios ? c.totalGasto : null,
       servicos: Array.from(c.servicos),
     }));
   }
@@ -499,6 +503,7 @@ export class AgendamentoService {
 
   // Buscar agendamentos que precisam de lembrete (30 min antes)
   async findLembretesPendentes(ownerId: string): Promise<any[]> {
+    await feature(this.prisma,ownerId,'lembretes');
     // Buscar barbearias do dono que têm lembrete ativo
     const barbearias = await this.prisma.barbearia.findMany({
       where: { ownerId, lembreteAtivo: true, mensagemLembrete: { not: null } },
@@ -511,17 +516,17 @@ export class AgendamentoService {
       barbearias.map((b) => [b.id, b]),
     );
 
-    // Data e hora atual
     const agora = new Date();
-    const hoje = agora.toISOString().split('T')[0];
-    const agoraMinutos = agora.getHours() * 60 + agora.getMinutes();
-    const limiteMinutos = agoraMinutos + 30;
-
+    const localDate = (date: Date) => new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Fortaleza', year: 'numeric', month: '2-digit', day: '2-digit',
+    }).format(date);
+    const hoje = localDate(agora);
+    const fim = new Date(agora.getTime() + 30 * 60000);
     // Buscar agendamentos de hoje que não foram cancelados e não tiveram lembrete enviado
     const agendamentos = await this.prisma.agendamento.findMany({
       where: {
         barbeariaId: { in: barbeariaIds },
-        data: hoje,
+        data: { in: [hoje, localDate(fim)] },
         status: { notIn: ['CANCELADO', 'CONCLUIDO'] },
         lembreteEnviado: false,
       },
@@ -538,9 +543,8 @@ export class AgendamentoService {
     // Filtrar os que são nos próximos 30 minutos
     return agendamentos
       .filter((ag) => {
-        const [h, m] = ag.horario.split(':').map(Number);
-        const agMinutos = h * 60 + m;
-        return agMinutos > agoraMinutos && agMinutos <= limiteMinutos;
+        const horario = new Date(`${ag.data}T${ag.horario}:00-03:00`);
+        return horario > agora && horario <= fim;
       })
       .map((ag) => {
         const barbearia = barbeariaMap.get(ag.barbeariaId);
@@ -563,6 +567,7 @@ export class AgendamentoService {
 
   // Marcar lembrete como enviado
   async marcarLembreteEnviado(id: string, ownerId: string) {
+    await feature(this.prisma,ownerId,'lembretes');
     const agendamento = await this.prisma.agendamento.findUnique({
       where: { id },
       include: { barbearia: { select: { ownerId: true } } },

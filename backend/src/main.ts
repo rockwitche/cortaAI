@@ -1,3 +1,5 @@
+import { static as serveStatic } from 'express';
+import { imageRoot } from './media/images';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module.js';
@@ -8,6 +10,7 @@ async function bootstrap() {
 
   // ── Prefixo global da API ────────────────────────────────────────────────────
   app.setGlobalPrefix('api');
+  app.use('/uploads/images', serveStatic(imageRoot(), { dotfiles: 'deny', fallthrough: false }));
 
   // ── Cookie-parser (necessário para ler cookies HttpOnly do JWT) ──────────────
   app.use(cookieParser());

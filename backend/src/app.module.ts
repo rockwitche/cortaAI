@@ -1,3 +1,4 @@
+import { SuporteModule } from './suporte/suporte.module';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller.js';
@@ -11,19 +12,20 @@ import { ServicoModule } from './servico/servico.module.js';
 import { MapaModule } from './mapa/mapa.module.js';
 import { HorarioModule } from './horario/horario.module.js';
 import { AgendamentoModule } from './agendamento/agendamento.module.js';
+import { PagamentoModule } from './pagamento/pagamento.module.js';
 
 @Module({
   imports: [
-    // Carrega variáveis de ambiente globalmente
+    // Carrega variÃ¡veis de ambiente globalmente
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: '.env',
     }),
-    // Módulo Prisma global (já @Global, mas registramos aqui por clareza)
+    // MÃ³dulo Prisma global (jÃ¡ @Global, mas registramos aqui por clareza)
     PrismaModule,
-    // Módulo de autenticação (registro, login, verificação de e-mail, OAuth)
+    // MÃ³dulo de autenticaÃ§Ã£o (registro, login, verificaÃ§Ã£o de e-mail, OAuth)
     AuthModule,
-    // Módulo de usuário (perfil, avatar, exclusão de conta)
+    // MÃ³dulo de usuÃ¡rio (perfil, avatar, exclusÃ£o de conta)
     UserModule,
     BarbeariaModule,
     BarbeiroModule,
@@ -31,6 +33,8 @@ import { AgendamentoModule } from './agendamento/agendamento.module.js';
     MapaModule,
     HorarioModule,
     AgendamentoModule,
+    PagamentoModule,
+    SuporteModule,
   ],
   controllers: [AppController],
   providers: [AppService],

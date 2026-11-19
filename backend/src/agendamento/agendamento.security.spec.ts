@@ -23,6 +23,7 @@ describe('Disponibilidade por duração', () => {
 
 function fixture() {
   const tx: any = {
+    user: {findUnique:async()=>({plano:'BASICO'})},
     $executeRaw: vi.fn(async () => 1),
     barbearia: {
       findUnique: async () => ({

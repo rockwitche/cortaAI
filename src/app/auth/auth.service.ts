@@ -1,4 +1,5 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
+import { API_BASE } from './api-base';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { BehaviorSubject, Observable, firstValueFrom, tap, timeout } from 'rxjs';
@@ -60,7 +61,7 @@ export class AuthService {
   // Render's free instances can take close to a minute to wake up. Requests must
   // still be bounded so a failed upstream service never leaves the UI loading forever.
   private readonly requestTimeoutMs = 60_000;
-  private readonly apiUrl = this.resolveApiUrl();
+  private readonly apiUrl = `${inject(API_BASE)}/auth`;
   private readonly userSubject = new BehaviorSubject<User | null>(null);
   private sessionRestoreInFlight: Promise<User | null> | null = null;
   private sessionVersion = 0;
@@ -83,17 +84,6 @@ export class AuthService {
     if (this.hasStoredSession()) {
       void this.restoreSession();
     }
-  }
-
-  private resolveApiUrl(): string {
-    if (typeof window !== 'undefined') {
-      const hostname = window.location.hostname;
-      if (hostname === 'localhost' || hostname === '127.0.0.1') {
-        return '/api/auth';
-      }
-    }
-
-    return 'https://barberbook-awgp.onrender.com/api/auth';
   }
 
   private buildAuthOptions() {

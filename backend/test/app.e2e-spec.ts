@@ -16,6 +16,7 @@ describe('AppController (e2e)', () => {
     })
       .overrideProvider(PrismaService)
       .useValue({
+        user: { findMany: async () => [] },
         barbearia: { findMany: async () => [] },
         horarioDisponivel: { findMany: async () => [] },
         agendamento: { findMany: async () => [] },

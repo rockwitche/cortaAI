@@ -368,6 +368,24 @@ describe('Integração de autenticação — card #17', () => {
       .expect(400);
   });
 
+  it('emite códigos com cinco minutos de validade e renova após expiração', async () => {
+    const inicio = Date.now();
+    const { body: pending } = await register();
+    const row = [...records.values()][0];
+    assert.ok(row.verificationExpires.getTime() >= inicio + 5 * 60_000);
+    assert.ok(row.verificationExpires.getTime() <= Date.now() + 5 * 60_000);
+    row.verificationExpires = new Date(Date.now() - 1);
+    const expired = await request(api).post('/api/auth/verify-email').send({
+      ...pickConfirmation(pending), code: delivered.get(pending.email),
+    }).expect(400);
+    assert.match(expired.body.message, /expirado/);
+    const novoInicio = Date.now();
+    await request(api).post('/api/auth/resend-code').send(pickConfirmation(pending)).expect(201);
+    assert.ok(row.verificationExpires.getTime() >= novoInicio + 5 * 60_000);
+    assert.ok(row.verificationExpires.getTime() <= Date.now() + 5 * 60_000);
+    await confirm(pending);
+  });
+
   it('mantém o cadastro recuperável quando o envio falha', async () => {
     mailAvailable = false;
     const { body: pending } = await register('BARBEIRO');

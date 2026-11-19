@@ -37,7 +37,7 @@ durante todo o teste (`localhost`); alternar para `127.0.0.1` muda a origem dos 
 
 Tokens de acesso não são retornados no corpo das respostas HTTP de login/confirmação.
 O token temporário tem finalidade `email-verification`, dura 30 minutos e não autoriza
-rotas protegidas. O código dura 15 minutos, permite cinco tentativas e só pode ser
+rotas protegidas. O código dura 5 minutos, permite cinco tentativas e só pode ser
 consumido uma vez, inclusive com requisições simultâneas.
 
 Sem “Lembrar desta conta”, o cookie é de sessão e o JWT dura um dia. Com a opção marcada,

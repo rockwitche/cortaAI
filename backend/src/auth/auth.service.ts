@@ -274,7 +274,7 @@ export class AuthService {
     // Reutiliza o desafio recente no login, evitando invalidar um código recém-enviado.
     if (
       user.verificationExpires &&
-      user.verificationExpires.getTime() > Date.now() + 14 * 60_000
+      user.verificationExpires.getTime() > Date.now() + 4 * 60_000
     ) {
       return {
         message:
@@ -295,7 +295,7 @@ export class AuthService {
       data: {
         verificationCode: nonce + ':' + this.otpHash(user.email, nonce, code),
         verificationAttempts: 0,
-        verificationExpires: new Date(Date.now() + 15 * 60_000),
+        verificationExpires: new Date(Date.now() + 5 * 60_000),
       },
     });
 

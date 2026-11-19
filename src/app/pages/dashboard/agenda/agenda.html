@@ -39,6 +39,7 @@
     }
   </div>
 
+  @if (erroLembrete) { <p role="alert">{{ erroLembrete }}</p> }
   <!-- Lembretes pendentes -->
   @if (lembretes.length > 0) {
     <div class="lembretes-container">
@@ -66,8 +67,11 @@
           </div>
           <div class="lembrete-acoes">
             <button class="btn-lembrete-enviar" (click)="enviarLembreteWhatsApp(lembrete)">
-              <i class="fa-brands fa-whatsapp"></i> Enviar WhatsApp
+              <i class="fa-brands fa-whatsapp"></i> Abrir WhatsApp
             </button>
+            @if (lembretesAbertos.has(lembrete.id)) {
+              <button class="btn-lembrete-enviar" [disabled]="confirmandoLembrete.has(lembrete.id)" (click)="confirmarEnvioLembrete(lembrete)">Confirmar que enviei</button>
+            }
             <button class="btn-lembrete-descartar" (click)="descartarLembrete(lembrete)" title="Descartar">
               <i class="fa-solid fa-xmark"></i>
             </button>
@@ -117,13 +121,13 @@
         </div>
       </div>
     }
-    @if (usoMensal && usoMensal.limite !== -1) {
-      <div class="day-stat" [class.stat-alerta]="usoMensal.usado >= usoMensal.limite">
-        <div class="stat-icon uso-mensal" [class.uso-esgotado]="usoMensal.usado >= usoMensal.limite">
+    @if (usoMensal) {
+      <div class="day-stat" [class.stat-alerta]="usoMensal.limite !== -1 && usoMensal.usado >= usoMensal.limite">
+        <div class="stat-icon uso-mensal" [class.uso-esgotado]="usoMensal.limite !== -1 && usoMensal.usado >= usoMensal.limite">
           <i class="fa-solid fa-chart-pie"></i>
         </div>
         <div class="stat-info">
-          <span class="stat-value">{{ usoMensal.usado }}/{{ usoMensal.limite }}</span>
+          <span class="stat-value">{{ usoMensal.usado }} / {{ usoMensal.limite === -1 ? 'Ilimitado' : usoMensal.limite }}</span>
           <span class="stat-label">Agendamentos do mês</span>
         </div>
       </div>

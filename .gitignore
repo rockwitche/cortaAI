@@ -12,7 +12,7 @@ node_modules/
 npm-debug.log
 yarn-error.log
 
-# Uploads são dados de runtime: use o Supabase Storage, não o Git.
+# Uploads sÃ£o dados de runtime: use o Supabase Storage, nÃ£o o Git.
 /backend/uploads/
 .env
 *.env
@@ -57,3 +57,5 @@ Thumbs.db
 # Prompts
 prompts_para_cards.md
 prompt_para_cards.md
+
+/BarberBook/

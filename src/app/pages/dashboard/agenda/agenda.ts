@@ -269,35 +269,34 @@ export class AgendaComponent implements OnInit, OnDestroy {
     });
   }
 
+  lembretesAbertos = new Set<string>();
+  confirmandoLembrete = new Set<string>();
+  erroLembrete = '';
   enviarLembreteWhatsApp(lembrete: LembretePendente) {
-    const telefone = lembrete.user?.telefone || lembrete.telefoneCliente;
-    const num = telefone.replace(/\D/g, '');
-    const mensagem = encodeURIComponent(lembrete.mensagemFormatada);
-    window.open(`https://wa.me/55${num}?text=${mensagem}`, '_blank');
-
-    // Marcar como enviado no backend
-    this.http.put(`${this.apiUrl}/agendamentos/${lembrete.id}/lembrete-enviado`, {}).subscribe({
-      next: () => {},
-      error: () => {},
-    });
-
-    // Remover da lista local
-    this.lembretesEnviados.add(lembrete.id);
-    this.lembretes = this.lembretes.filter((l) => l.id !== lembrete.id);
+    const telefone = (lembrete.user?.telefone || lembrete.telefoneCliente || '').replace(/\D/g, '');
+    const num = telefone.length === 10 || telefone.length === 11 ? '55' + telefone : telefone;
+    if (!/^55\d{10,11}$/.test(num)) { this.erroLembrete = 'Confira o telefone do cliente.'; return; }
+    this.erroLembrete = '';
+    window.open(`https://wa.me/${num}?text=${encodeURIComponent(lembrete.mensagemFormatada)}`, '_blank', 'noopener,noreferrer');
+    this.lembretesAbertos.add(lembrete.id);
   }
-
+  confirmarEnvioLembrete(lembrete: LembretePendente) {
+    if(this.confirmandoLembrete.has(lembrete.id)) return;
+    this.confirmandoLembrete.add(lembrete.id);
+    this.http.put(`${this.apiUrl}/agendamentos/${lembrete.id}/lembrete-enviado`, {}).subscribe({
+      next: () => { this.confirmandoLembrete.delete(lembrete.id); this.descartarLembrete(lembrete); },
+      error: () => { this.confirmandoLembrete.delete(lembrete.id); this.erroLembrete = 'Nao foi possivel registrar o envio. Tente novamente.'; },
+    });
+  }
   descartarLembrete(lembrete: LembretePendente) {
-    // Marcar como enviado (pra não mostrar de novo)
-    this.http.put(`${this.apiUrl}/agendamentos/${lembrete.id}/lembrete-enviado`, {}).subscribe();
+    // Oculta nesta sessao sem registrar um envio que nao aconteceu.
     this.lembretesEnviados.add(lembrete.id);
     this.lembretes = this.lembretes.filter((l) => l.id !== lembrete.id);
   }
 
   getMinutosRestantes(lembrete: LembretePendente): number {
     const agora = new Date();
-    const [h, m] = lembrete.horario.split(':').map(Number);
-    const horarioDate = new Date();
-    horarioDate.setHours(h, m, 0, 0);
+    const horarioDate = new Date(`${lembrete.data}T${lembrete.horario}:00-03:00`);
     const diff = Math.round((horarioDate.getTime() - agora.getTime()) / 60000);
     return Math.max(0, diff);
   }

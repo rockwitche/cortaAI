@@ -42,6 +42,19 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/dashboard/dashboard').then((m) => m.DashboardComponent),
     children: [
+      { path: 'suporte', loadComponent: () => import('./pages/dashboard/suporte/suporte').then(m => m.SuporteComponent) },
+      {
+        path: 'clientes',
+        loadComponent: () => import('./pages/dashboard/clientes/clientes').then(m => m.ClientesComponent),
+      },
+      {
+        path: 'planos/pagamento',
+        loadComponent: () => import('./pages/dashboard/pagamento/pagamento').then(m => m.PagamentoComponent),
+      },
+      {
+        path: 'planos/retorno',
+        loadComponent: () => import('./pages/dashboard/pagamento/retorno/retorno').then(m => m.RetornoPagamentoComponent),
+      },
       {
         path: 'barbearias',
         loadComponent: () =>

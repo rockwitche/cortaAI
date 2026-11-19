@@ -1,3 +1,6 @@
+import { UploadedFiles, UseInterceptors } from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
 import { Body, Controller, Delete, Get, Param, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { BarberAuthGuard } from '../auth/guards/barber-auth.guard.js';
 import type { Request } from 'express';
@@ -8,6 +11,17 @@ import { CreateBarbeariaDto, UpdateBarbeariaDto } from './dto/barbearia.dto.js';
 export class BarbeariaController {
   constructor(private readonly service: BarbeariaService) {}
 
+  @Post(':id/fotos')
+  @UseGuards(BarberAuthGuard)
+  @UseInterceptors(FilesInterceptor('fotos',10,{storage:memoryStorage(),limits:{fileSize:5*1024*1024,files:10}}))
+  upload(@Param('id') id:string,@Req() req:Request,@UploadedFiles() files:Express.Multer.File[]) {
+    return this.service.uploadFotos(id,(req.user as {id:string}).id,files);
+  }
+  @Delete(':id/fotos')
+  @UseGuards(BarberAuthGuard)
+  deleteFoto(@Param('id') id:string,@Req() req:Request,@Body('fotoUrl') url:string) {
+    return this.service.deleteFoto(id,(req.user as {id:string}).id,url);
+  }
   @Get()
   findAll(@Query('estado') estado?: string, @Query('cidade') cidade?: string, @Query('busca') busca?: string) {
     return this.service.findAll(estado, cidade, busca);

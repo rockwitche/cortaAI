@@ -1,3 +1,5 @@
+import { limits } from '../plano/plan-access';
+import { PLANO_LIMITES, PlanoType } from '../plano/plano.config';
 import {
   Injectable,
   NotFoundException,
@@ -100,6 +102,9 @@ export class UserService {
       throw new NotFoundException('Usuário não encontrado');
     }
 
+    if (['authorized', 'pending', 'creating', 'paused'].includes(user.subscriptionStatus || '')) {
+      throw new BadRequestException('Cancele sua assinatura antes de excluir a conta.');
+    }
     await this.prisma.user.delete({ where: { id } });
 
     return { message: 'Conta excluída com sucesso.' };
@@ -108,5 +113,66 @@ export class UserService {
   async deleteAvatar(id: string) {
     await this.prisma.user.update({ where: { id }, data: { avatar: null } });
     return { message: 'Foto de perfil removida.', user: await this.findById(id) };
+  }
+  async updatePlano(id: string, plano: string) {
+    if (plano !== 'BASICO')
+      throw new BadRequestException(
+        'Planos pagos só podem ser ativados pela confirmação do pagamento.',
+      );
+    const validPlanos = ['BASICO', 'PROFISSIONAL', 'PREMIUM'];
+    if (!validPlanos.includes(plano)) {
+      throw new BadRequestException('Plano inválido.');
+    }
+
+    const user = await this.prisma.user.findUnique({ where: { id } });
+    if (!user) throw new NotFoundException('Usuário não encontrado');
+    if (
+      user.subscriptionId &&
+      ['authorized', 'pending'].includes(user.subscriptionStatus || '')
+    ) {
+      throw new BadRequestException(
+        'Cancele a assinatura antes de alterar o plano.',
+      );
+    }
+
+    // Se a assinatura já foi cancelada, mantém o plano pago até o fim do período.
+    if (
+      plano === 'BASICO' &&
+      user.plano !== 'BASICO' &&
+      user.subscriptionStatus === 'cancelled' &&
+      user.planoExpiraEm &&
+      user.planoExpiraEm > new Date()
+    ) {
+      throw new BadRequestException(
+        `Seu plano permanece ativo até ${user.planoExpiraEm.toLocaleDateString('pt-BR')}.`,
+      );
+    }
+
+    const updatedUser = await this.prisma.user.update({
+      where: { id },
+      data: { plano: plano as any },
+      select: {
+        id: true,
+        nome: true,
+        email: true,
+        telefone: true,
+        tipo: true,
+        plano: true,
+        avatar: true,
+      },
+    });
+
+    return { message: `Plano atualizado para ${plano}!`, user: updatedUser };
+  }
+
+  async getBeneficios(id: string) {
+ const user = await this.prisma.user.findUniqueOrThrow({where:{id}});
+ const plano = user.planoExpiraEm && user.planoExpiraEm <= new Date() ? 'BASICO' : user.plano;
+ return {plano, limites:await limits(this.prisma,id)};
+ }
+
+  getPlanoLimites(plano: string) {
+    const validPlano = (plano || 'BASICO') as PlanoType;
+    return PLANO_LIMITES[validPlano] || PLANO_LIMITES.BASICO;
   }
 }

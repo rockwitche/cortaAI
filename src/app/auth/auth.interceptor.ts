@@ -1,23 +1,23 @@
 import { HttpInterceptorFn } from '@angular/common/http';
+import { inject } from '@angular/core';
+import { API_BASE, PRODUCTION_API_BASE } from './api-base';
 import { getStoredAuthToken } from './auth.service';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  const backendApiBase = 'https://barberbook-awgp.onrender.com/api';
+  const backendApiBase = PRODUCTION_API_BASE;
+  const usesLocalProxy = inject(API_BASE) === '/api';
   const isBrowser = typeof window !== 'undefined';
-  const isLocalhost =
-    isBrowser &&
-    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
   const sameOriginApiBase = isBrowser ? `${window.location.origin}/api` : '';
   const isRelativeApi = req.url.startsWith('/api');
   const isSameOriginApi = Boolean(sameOriginApiBase) && req.url.startsWith(sameOriginApiBase);
 
-  // O proxy de /api existe somente no ng serve local. No Cloudflare Pages,
+  // O proxy de /api existe no ng serve local e nos túneis ngrok. No Cloudflare Pages,
   // uma URL relativa cai no fallback do Angular e devolve index.html. Em
   // produção, direcionamos esses pedidos ao backend do Render.
   let apiUrl = req.url;
-  if (!isLocalhost && isRelativeApi) {
+  if (!usesLocalProxy && isRelativeApi) {
     apiUrl = `${backendApiBase}${req.url.slice('/api'.length)}`;
-  } else if (!isLocalhost && isSameOriginApi) {
+  } else if (!usesLocalProxy && isSameOriginApi) {
     apiUrl = `${backendApiBase}${req.url.slice(sameOriginApiBase.length)}`;
   }
 

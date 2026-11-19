@@ -25,6 +25,17 @@ import type { Request } from 'express';
 export class UserController {
   constructor(private userService: UserService) {}
 
+  @Put('plano')
+  async updatePlano(@Req() req: Request, @Body('plano') plano: string) {
+    return this.userService.updatePlano((req.user as { id: string }).id, plano);
+  }
+
+  @Get('plano/limites')
+  async getPlanoLimites(@Req() req: Request) {
+    const user = await this.userService.findById((req.user as { id: string }).id);
+    return this.userService.getBeneficios(user.id);
+  }
+
   @Get('profile')
   async getProfile(@Req() req: Request) {
     const user = req.user as any;
