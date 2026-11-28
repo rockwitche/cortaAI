@@ -4,6 +4,10 @@ import { sessionGuard } from './auth/session.guard';
 
 export const routes: Routes = [
   {
+    path: 'pag-inicial',
+    loadComponent: () => import('./pag-inicial/pag-inicial').then(m => m.PaginaInicial),
+  },
+  {
     path: 'meus-agendamentos',
     canActivate: [sessionGuard],
     loadComponent: () => import('./pages/meus-agendamentos/meus-agendamentos').then(m => m.MeusAgendamentosComponent),
@@ -12,7 +16,7 @@ export const routes: Routes = [
     path: 'auth/google/callback',
     loadComponent: () => import('./auth/google-callback').then(m => m.GoogleCallbackComponent),
   },
-  { path: '', pathMatch: 'full', redirectTo: 'barbearias' },
+  { path: '', pathMatch: 'full', redirectTo: 'pag-inicial' },
   {
     path: 'barbearias',
     loadComponent: () => import('./pages/barbearias-busca/barbearias-busca').then(m => m.BarbeariasBuscaComponent),

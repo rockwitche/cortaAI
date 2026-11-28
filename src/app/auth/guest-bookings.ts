@@ -20,6 +20,10 @@ function readGuestReceipts(): GuestReceipt[] {
   }
 }
 
+export function guestReceipts(): string[] {
+  return readGuestReceipts().map((receipt) => receipt.guestAccessToken);
+}
+
 export function saveGuestReceipt(agendamentoId: string, guestAccessToken: string): void {
   if (!agendamentoId || !guestAccessToken || typeof localStorage === 'undefined') return;
 
