@@ -1,10 +1,11 @@
 import { Component, OnInit, OnDestroy, ViewEncapsulation, HostListener } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { finalize, Subscription, timeout } from 'rxjs';
 import { AuthService, User } from '../../auth/auth.service';
+import { getLastGuestPhone, guestReceipts, maskPhone, saveLastGuestPhone } from '../../auth/guest-bookings';
 
 interface Estado {
   nome: string;
@@ -51,12 +52,17 @@ export class BarbeariasBuscaComponent implements OnInit, OnDestroy {
 
   usuario: User | null = null;
   menuAberto = false;
+  modalTelefoneAberto = false;
+  telefoneConsulta = '';
+  consultandoTelefone = false;
+  erroConsulta = '';
 
   private urlApi = '/api/barbearias';
 
   constructor(
     private clienteHttp: HttpClient,
     private servicoAuth: AuthService,
+    private router: Router,
   ) {}
 
   ngOnInit() {
@@ -327,6 +333,69 @@ export class BarbeariasBuscaComponent implements OnInit, OnDestroy {
   sair() {
     this.menuAberto = false;
     this.servicoAuth.logout();
+  }
+
+  abrirModalTelefone() {
+    this.modalTelefoneAberto = true;
+    this.telefoneConsulta = getLastGuestPhone();
+    this.erroConsulta = '';
+  }
+
+  fecharModalTelefone() {
+    this.modalTelefoneAberto = false;
+    this.erroConsulta = '';
+  }
+
+  @HostListener('document:keydown.escape')
+  aoPressionarEscape() {
+    if (this.modalTelefoneAberto) {
+      this.fecharModalTelefone();
+    }
+  }
+
+  aoDigitarTelefoneConsulta(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const mascarado = maskPhone(input.value);
+    this.telefoneConsulta = mascarado;
+    input.value = mascarado;
+    saveLastGuestPhone(mascarado);
+  }
+
+  consultarAgendamentos() {
+    const telefoneLimpo = this.telefoneConsulta.replace(/\D/g, '');
+    if (telefoneLimpo.length < 10) {
+      this.erroConsulta = 'Digite um telefone válido com DDD.';
+      return;
+    }
+
+    saveLastGuestPhone(this.telefoneConsulta);
+    this.consultandoTelefone = true;
+    this.erroConsulta = '';
+
+    this.clienteHttp
+      .post<any[]>('/api/agendamentos/consultar', {
+        telefone: telefoneLimpo,
+        comprovantes: guestReceipts(),
+      })
+      .pipe(
+        timeout(20_000),
+        finalize(() => (this.consultandoTelefone = false)),
+      )
+      .subscribe({
+        next: (agendamentos) => {
+          if (agendamentos.length === 0) {
+            this.erroConsulta = 'Nenhum agendamento encontrado para este telefone neste navegador.';
+            return;
+          }
+          this.fecharModalTelefone();
+          void this.router.navigate(['/meus-agendamentos'], {
+            queryParams: { telefone: telefoneLimpo },
+          });
+        },
+        error: () => {
+          this.erroConsulta = 'Erro ao consultar. Tente novamente.';
+        },
+      });
   }
 
   obterUrlAvatar(): string {

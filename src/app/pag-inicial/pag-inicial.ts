@@ -1,4 +1,4 @@
-import { guestReceipts } from '../auth/guest-bookings';
+import { getLastGuestPhone, guestReceipts, maskPhone, saveLastGuestPhone } from '../auth/guest-bookings';
 import {
   AfterViewInit,
   Component,
@@ -26,7 +26,6 @@ import { AuthService, User } from '../auth/auth.service';
   encapsulation: ViewEncapsulation.None,
 })
 export class PaginaInicial implements OnInit, AfterViewInit, OnDestroy {
-  private readonly CHAVE_STORAGE_ULTIMO_TELEFONE = 'barberbook:last-phone';
   private readonly SECOES_MENU = ['inicio', 'beneficios', 'inovacao', 'planos', 'final'];
 
   usuario: User | null = null;
@@ -159,7 +158,7 @@ export class PaginaInicial implements OnInit, AfterViewInit, OnDestroy {
     }
 
     this.modalTelefoneAberto = true;
-    this.telefoneConsulta = this.obterTelefoneSalvo();
+    this.telefoneConsulta = getLastGuestPhone();
     this.erroConsulta = '';
 
     setTimeout(() => this.telefoneInput?.nativeElement.focus());
@@ -182,14 +181,14 @@ export class PaginaInicial implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    this.salvarTelefone(this.telefoneConsulta);
+    saveLastGuestPhone(this.telefoneConsulta);
     this.consultandoTelefone = true;
     this.erroConsulta = '';
 
     this.clienteHttp
       .post<
         any[]
-      >('/api/agendamentos/consultar', { telefone: telefoneLimpo, comprovantes: Object.values(guestReceipts()) })
+      >('/api/agendamentos/consultar', { telefone: telefoneLimpo, comprovantes: guestReceipts() })
       .subscribe({
         next: (agendamentos) => {
           this.consultandoTelefone = false;
@@ -211,41 +210,10 @@ export class PaginaInicial implements OnInit, AfterViewInit, OnDestroy {
 
   aoDigitarTelefoneConsulta(event: Event) {
     const input = event.target as HTMLInputElement;
-    const mascarado = this.mascararTelefone(input.value);
+    const mascarado = maskPhone(input.value);
     this.telefoneConsulta = mascarado;
     input.value = mascarado;
-    this.salvarTelefone(mascarado);
-  }
-
-  private mascararTelefone(valor: string): string {
-    const digitos = (valor || '').replace(/\D/g, '').slice(0, 11);
-
-    if (digitos.length > 6) {
-      return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 7)}-${digitos.slice(7)}`;
-    }
-    if (digitos.length > 2) {
-      return `(${digitos.slice(0, 2)}) ${digitos.slice(2)}`;
-    }
-    if (digitos.length > 0) {
-      return `(${digitos}`;
-    }
-    return '';
-  }
-
-  private salvarTelefone(valor: string) {
-    if (typeof localStorage === 'undefined') return;
-
-    const digitos = (valor || '').replace(/\D/g, '');
-    if (digitos.length >= 10) {
-      localStorage.setItem(this.CHAVE_STORAGE_ULTIMO_TELEFONE, digitos);
-    }
-  }
-
-  private obterTelefoneSalvo(): string {
-    if (typeof localStorage === 'undefined') return '';
-
-    const salvo = localStorage.getItem(this.CHAVE_STORAGE_ULTIMO_TELEFONE) || '';
-    return this.mascararTelefone(salvo);
+    saveLastGuestPhone(mascarado);
   }
 
   private configurarAnimacoesDeEntrada() {

@@ -9,7 +9,6 @@ export const routes: Routes = [
   },
   {
     path: 'meus-agendamentos',
-    canActivate: [sessionGuard],
     loadComponent: () => import('./pages/meus-agendamentos/meus-agendamentos').then(m => m.MeusAgendamentosComponent),
   },
   {

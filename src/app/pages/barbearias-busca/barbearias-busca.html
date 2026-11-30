@@ -58,6 +58,11 @@
       <i class="fa-solid fa-calendar-check" aria-hidden="true"></i>
       Meus agendamentos
     </a>
+  } @else {
+    <button type="button" class="botao-meus-agendamentos" (click)="abrirModalTelefone()">
+      <i class="fa-solid fa-calendar-check" aria-hidden="true"></i>
+      Meus agendamentos
+    </button>
   }
 </div>
 
@@ -328,3 +333,50 @@
     </div>
   }
 </section>
+
+@if (modalTelefoneAberto) {
+  <div class="modal-fundo" (click)="fecharModalTelefone()">
+    <div
+      class="modal-telefone"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-telefone-titulo-busca"
+      (click)="$event.stopPropagation()"
+    >
+      <button type="button" class="modal-fechar" (click)="fecharModalTelefone()" aria-label="Fechar">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <div class="modal-icone">
+        <i class="fa-solid fa-phone"></i>
+      </div>
+      <h3 id="modal-telefone-titulo-busca">Consultar Agendamentos</h3>
+      <p>Digite o telefone usado ao agendar nesta aba. Em outro dispositivo, consulte a barbearia ou use sua conta.</p>
+      <div class="modal-grupo-input">
+        <input
+          type="tel"
+          [(ngModel)]="telefoneConsulta"
+          placeholder="(00) 00000-0000"
+          maxlength="15"
+          autocomplete="tel"
+          (input)="aoDigitarTelefoneConsulta($event)"
+          (keyup.enter)="consultarAgendamentos()"
+        />
+      </div>
+      @if (erroConsulta) {
+        <p class="modal-erro" role="alert">{{ erroConsulta }}</p>
+      }
+      <button
+        type="button"
+        class="modal-botao"
+        (click)="consultarAgendamentos()"
+        [disabled]="consultandoTelefone"
+      >
+        @if (consultandoTelefone) {
+          <i class="fa-solid fa-spinner fa-spin"></i> Consultando...
+        } @else {
+          <i class="fa-solid fa-magnifying-glass"></i> Consultar
+        }
+      </button>
+    </div>
+  </div>
+}

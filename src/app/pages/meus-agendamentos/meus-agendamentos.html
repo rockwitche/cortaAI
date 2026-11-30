@@ -1,6 +1,10 @@
 <header class="topo">
   <a class="marca" routerLink="/barbearias"><i class="fa-solid fa-scissors" aria-hidden="true"></i> CortaAí</a>
-  <a class="perfil" routerLink="/perfil"><i class="fa-regular fa-user" aria-hidden="true"></i> Meu Perfil</a>
+  @if (usuarioLogado) {
+    <a class="perfil" routerLink="/perfil"><i class="fa-regular fa-user" aria-hidden="true"></i> Meu Perfil</a>
+  } @else {
+    <a class="perfil" routerLink="/login"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> Entrar</a>
+  }
 </header>
 <section class="hero">
   <div class="hero-conteudo">
@@ -15,10 +19,49 @@
   </div>
 </section>
 <main>
-  <div class="titulo-lista"><h2>Suas reservas</h2>
-    @if (!carregando && !erro) { <span>{{ agendamentos.length }} agendamento{{ agendamentos.length === 1 ? '' : 's' }}</span> }
-  </div>
-  @if (carregando) {
+  @if (!precisaConsultarTelefone) {
+    <div class="titulo-lista">
+      <div>
+        <h2>{{ modoConvidado ? 'Reservas encontradas' : 'Suas reservas' }}</h2>
+        @if (modoConvidado && telefoneConvidado) {
+          <p class="subtitulo-telefone">
+            Telefone consultado: <strong>{{ telefoneConvidado }}</strong>
+            <button type="button" class="link-trocar" (click)="trocarTelefone()">Trocar telefone</button>
+          </p>
+        }
+      </div>
+      @if (!carregando && !erro) {
+        <span>{{ agendamentos.length }} agendamento{{ agendamentos.length === 1 ? '' : 's' }}</span>
+      }
+    </div>
+  }
+
+  @if (precisaConsultarTelefone) {
+    <section class="estado consulta-convidado">
+      <div class="estado-icone"><i class="fa-solid fa-phone" aria-hidden="true"></i></div>
+      <h2>Consulte seu agendamento pelo telefone</h2>
+      <p>Informe o telefone com DDD usado ao agendar nesta aba para ver ou cancelar seus horários sem login.</p>
+      <div class="consulta-form">
+        <input
+          type="tel"
+          [(ngModel)]="telefoneConvidado"
+          placeholder="(00) 00000-0000"
+          maxlength="15"
+          autocomplete="tel"
+          aria-label="Telefone com DDD"
+          (input)="aoDigitarTelefone($event)"
+          (keyup.enter)="consultarPorTelefone()"
+        />
+        <button type="button" class="botao" (click)="consultarPorTelefone()">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Consultar
+        </button>
+      </div>
+      @if (erroConsultaTelefone) {
+        <p class="erro-inline" role="alert">{{ erroConsultaTelefone }}</p>
+      }
+      <p class="dica-login">Agendou usando uma conta? <a routerLink="/login">Entrar na conta</a></p>
+    </section>
+  } @else if (carregando) {
     <section class="estado" role="status"><div class="estado-icone"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i></div><h2>Buscando seus horários</h2><p>Estamos carregando seus agendamentos.</p></section>
   } @else if (erro) {
     <section class="estado" role="alert"><div class="estado-icone"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i></div><h2>Não conseguimos carregar suas reservas</h2><p>{{ erro }}</p><button class="botao" (click)="carregar()">Tentar novamente</button></section>
@@ -33,9 +76,45 @@
             <div><span class="rotulo">PROFISSIONAL</span><strong>{{ agendamento.barbeiro.nome }}</strong></div>
           </div>
           <p class="endereco"><i class="fa-solid fa-location-dot" aria-hidden="true"></i>{{ agendamento.barbearia.endereco }}</p>
+          @if (podeCancelar(agendamento)) {
+            <div class="acoes-reserva">
+              @if (confirmandoCancelamentoId === agendamento.id) {
+                <span class="confirmacao-texto">Cancelar este horário?</span>
+                <div class="confirmacao-botoes">
+                  <button
+                    type="button"
+                    class="btn-cancelar-confirmar"
+                    [disabled]="cancelandoId === agendamento.id"
+                    (click)="confirmarCancelamento(agendamento)"
+                  >
+                    {{ cancelandoId === agendamento.id ? 'Cancelando...' : 'Confirmar' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-cancelar-voltar"
+                    [disabled]="cancelandoId === agendamento.id"
+                    (click)="cancelarConfirmacao()"
+                  >
+                    Voltar
+                  </button>
+                </div>
+              } @else {
+                <button
+                  type="button"
+                  class="btn-cancelar"
+                  (click)="pedirConfirmacaoCancelamento(agendamento.id)"
+                >
+                  <i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancelar agendamento
+                </button>
+              }
+            </div>
+            @if (confirmandoCancelamentoId === agendamento.id && erroCancelamento) {
+              <p class="erro-cancelamento" role="alert">{{ erroCancelamento }}</p>
+            }
+          }
         </article>
       } @empty {
-        <section class="estado vazio"><div class="estado-icone"><i class="fa-regular fa-calendar-plus" aria-hidden="true"></i></div><span class="sobretitulo">UM TEMPO PARA VOCÊ</span><h2>Seu próximo corte está te esperando</h2><p>Você ainda não tem agendamentos.<br>Encontre sua barbearia e escolha o melhor horário para você.</p><a class="botao" routerLink="/barbearias"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Buscar barbearias</a></section>
+        <section class="estado vazio"><div class="estado-icone"><i class="fa-regular fa-calendar-plus" aria-hidden="true"></i></div><span class="sobretitulo">UM TEMPO PARA VOCÊ</span><h2>Seu próximo corte está te esperando</h2><p>{{ modoConvidado ? 'Nenhum agendamento encontrado para este telefone neste navegador.' : 'Você ainda não tem agendamentos.' }}<br>Encontre sua barbearia e escolha o melhor horário para você.</p><a class="botao" routerLink="/barbearias"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Buscar barbearias</a></section>
       }
     </div>
   }
