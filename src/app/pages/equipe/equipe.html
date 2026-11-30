@@ -1,0 +1,293 @@
+@if (perfil) {
+  <div class="portal">
+    <header class="barra">
+      <div class="barra-conteudo">
+        <a class="marca" routerLink="/" aria-label="CortaAí, página inicial">
+          <img src="/favicon.svg" alt="" width="36" height="36" />CortaAí
+        </a>
+        <span class="profissional"
+          ><span class="inicial" aria-hidden="true">{{ perfil.nome.trim().charAt(0) }}</span
+          >{{ perfil.nome }}</span
+        >
+        <button type="button" class="sair" [disabled]="ocupado" (click)="sair()">
+          <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>Sair
+        </button>
+      </div>
+    </header>
+    <main class="painel">
+      <header class="cabecalho-painel">
+        <p class="nome-loja">
+          <i class="fa-solid fa-store" aria-hidden="true"></i>{{ perfil.barbearia }}
+        </p>
+        <h1>{{ aba === 'agenda' ? 'Minha agenda' : 'Meus clientes' }}</h1>
+        <span class="selo" aria-hidden="true"><i class="fa-solid fa-scissors"></i></span>
+        <nav class="abas" aria-label="Área do barbeiro">
+          <button
+            type="button"
+            [disabled]="ocupado"
+            (click)="abrir('agenda')"
+            [attr.aria-pressed]="aba === 'agenda'"
+          >
+            <i class="fa-regular fa-calendar" aria-hidden="true"></i>Minha agenda
+          </button>
+          <button
+            type="button"
+            [disabled]="ocupado"
+            (click)="abrir('clientes')"
+            [attr.aria-pressed]="aba === 'clientes'"
+          >
+            <i class="fa-solid fa-users" aria-hidden="true"></i>Meus clientes
+          </button>
+        </nav>
+      </header>
+
+      <section class="folha" aria-labelledby="secao-equipe">
+        <header class="filtros">
+          <h2 id="secao-equipe">{{ aba === 'agenda' ? 'Horários do dia' : 'Contatos' }}</h2>
+          @if (aba === 'agenda') {
+            <div class="seletor">
+              <button
+                type="button"
+                aria-label="Dia anterior"
+                [disabled]="ocupado || !dia"
+                (click)="deslocarDia(dataAgenda, -1)"
+              >
+                <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+              </button>
+              <input
+                #dataAgenda
+                aria-label="Data da agenda"
+                type="date"
+                [ngModel]="dia"
+                (ngModelChange)="selecionarDia($event)"
+                [disabled]="ocupado"
+              />
+              <button
+                type="button"
+                aria-label="Próximo dia"
+                [disabled]="ocupado || !dia"
+                (click)="deslocarDia(dataAgenda, 1)"
+              >
+                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+              </button>
+            </div>
+          }
+        </header>
+        @if (erro) {
+          <p class="aviso erro-login" role="alert">
+            <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>{{ erro }}
+          </p>
+        }
+        @if (aba === 'agenda') {
+          @if (falhaLembretes) { <p role="status">Não foi possível consultar os lembretes. Tentaremos novamente em instantes.</p> }
+          @if (lembretes.length) {
+            <section class="lembretes-equipe">
+              <h3>Lembretes de WhatsApp</h3>
+              <p>Atendimentos nos próximos 30 minutos. Confirme o envio depois de mandar a mensagem.</p>
+              @for (item of lembretes; track item.id) {
+                <article>
+                  <strong>{{ item.horario }} · {{ item.nomeCliente }}</strong>
+                  <p>{{ item.mensagemFormatada }}</p>
+                  <a [href]="linkWhatsApp(item)" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>
+                  <button type="button" (click)="confirmarEnvio(item)">Já enviei</button>
+                </article>
+              }
+            </section>
+          }
+          @for (h of horarios; track h.id) {
+            <article class="atendimento">
+              <time class="horario">{{ h.horario }}</time>
+              <div class="detalhes">
+                <h3>{{ h.servico.nome }}</h3>
+                <p>
+                  {{ h.nomeCliente }} <span class="telefone">{{ h.telefoneCliente }}</span>
+                </p>
+              </div>
+              <span class="situacao" [attr.data-status]="h.status">{{
+                rotulosStatus[h.status]
+              }}</span>
+              @if (h.status === 'PENDENTE' || h.status === 'CONFIRMADO') {
+                <div class="acoes">
+                  @if (h.status === 'PENDENTE') {
+                    <button type="button" [disabled]="ocupado" (click)="alterar(h, 'CONFIRMADO')">
+                      Confirmar
+                    </button>
+                  }
+                  <button type="button" [disabled]="ocupado" (click)="alterar(h, 'CONCLUIDO')">
+                    Concluir
+                  </button>
+                  <button
+                    type="button"
+                    class="cancelar"
+                    [disabled]="ocupado"
+                    (click)="alterar(h, 'CANCELADO')"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              }
+            </article>
+          }
+        } @else {
+          @for (c of clientes; track c.telefoneCliente) {
+            <article class="contato">
+              <span class="inicial" aria-hidden="true">{{ c.nomeCliente.trim().charAt(0) }}</span>
+              <h3>{{ c.nomeCliente }}</h3>
+              <a [href]="'tel:' + c.telefoneCliente"
+                ><i class="fa-solid fa-phone" aria-hidden="true"></i>{{ c.telefoneCliente }}</a
+              >
+            </article>
+          }
+        }
+        @if (!erro && !(aba === 'agenda' ? horarios.length : clientes.length)) {
+          <div class="vazio" role="status">
+            @if (ocupado) {
+              <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+              <p>Carregando…</p>
+            } @else {
+              <span class="icone-vazio" aria-hidden="true">
+                <i
+                  [class]="
+                    aba === 'agenda' ? 'fa-regular fa-calendar' : 'fa-regular fa-address-book'
+                  "
+                ></i>
+              </span>
+              <p>
+                {{
+                  aba === 'clientes'
+                    ? 'Nenhum cliente na sua agenda.'
+                    : dia
+                      ? 'Nenhum horário para esta data.'
+                      : 'Selecione uma data para consultar os horários.'
+                }}
+              </p>
+            }
+          </div>
+        }
+      </section>
+    </main>
+  </div>
+} @else {
+  <main class="acesso">
+    <section class="cartao" aria-labelledby="titulo-equipe">
+      <header class="capa">
+        <a class="marca" routerLink="/" aria-label="CortaAí, página inicial">
+          <img src="/favicon.svg" alt="" width="36" height="36" />CortaAí
+        </a>
+        <span class="selo" aria-hidden="true"><i class="fa-solid fa-scissors"></i></span>
+        <div class="apresentacao">
+          <h1 id="titulo-equipe">Acesso da equipe</h1>
+          <p>Entre para consultar sua agenda e acompanhar os clientes que você atende.</p>
+        </div>
+      </header>
+
+      <div class="conteudo">
+        <form (ngSubmit)="entrar()" #login="ngForm" aria-labelledby="titulo-login">
+          <div class="introducao" aria-live="polite">
+            <h2 id="titulo-login">{{ trocarSenha ? 'Crie sua senha pessoal' : 'Entrar' }}</h2>
+            <p>
+              {{
+                trocarSenha
+                  ? 'Escolha uma senha para os próximos acessos.'
+                  : 'Use o usuário fornecido pelo dono da barbearia.'
+              }}
+            </p>
+          </div>
+          @if (erro) {
+            <p class="erro-login" role="alert">
+              <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>{{ erro }}
+            </p>
+          }
+          <div class="campo">
+            <label for="usuario-equipe">Usuário</label>
+            <div class="entrada" [class.somente-leitura]="trocarSenha">
+              <i class="fa-regular fa-user" aria-hidden="true"></i>
+              <input
+                id="usuario-equipe"
+                name="usuario"
+                autocomplete="username"
+                autocapitalize="none"
+                spellcheck="false"
+                placeholder="Seu usuário"
+                required
+                [(ngModel)]="usuario"
+                [readonly]="trocarSenha"
+              />
+            </div>
+          </div>
+          <div class="campo">
+            <label for="senha-equipe">{{ trocarSenha ? 'Senha provisória' : 'Senha' }}</label>
+            <div class="entrada">
+              <i class="fa-solid fa-lock" aria-hidden="true"></i>
+              <input
+                id="senha-equipe"
+                name="senha"
+                [type]="senhaVisivel === 'senha' ? 'text' : 'password'"
+                autocomplete="current-password"
+                placeholder="Digite sua senha"
+                required
+                [(ngModel)]="senha"
+              />
+              <button
+                type="button"
+                class="olho"
+                (click)="alternarSenha('senha')"
+                [attr.aria-pressed]="senhaVisivel === 'senha'"
+                [attr.aria-label]="trocarSenha ? 'Mostrar senha provisória' : 'Mostrar senha'"
+              >
+                <i
+                  [class]="
+                    senhaVisivel === 'senha' ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye'
+                  "
+                  aria-hidden="true"
+                ></i>
+              </button>
+            </div>
+          </div>
+          @if (trocarSenha) {
+            <div class="campo">
+              <label for="nova-senha-equipe">Senha pessoal</label>
+              <div class="entrada">
+                <i class="fa-solid fa-key" aria-hidden="true"></i>
+                <input
+                  id="nova-senha-equipe"
+                  name="novaSenha"
+                  [type]="senhaVisivel === 'novaSenha' ? 'text' : 'password'"
+                  autocomplete="new-password"
+                  placeholder="Crie sua senha"
+                  required
+                  minlength="8"
+                  maxlength="72"
+                  [(ngModel)]="novaSenha"
+                  aria-describedby="requisito-senha"
+                />
+                <button
+                  type="button"
+                  class="olho"
+                  (click)="alternarSenha('novaSenha')"
+                  [attr.aria-pressed]="senhaVisivel === 'novaSenha'"
+                  aria-label="Mostrar senha pessoal"
+                >
+                  <i
+                    [class]="
+                      senhaVisivel === 'novaSenha' ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye'
+                    "
+                    aria-hidden="true"
+                  ></i>
+                </button>
+              </div>
+              <small id="requisito-senha">Use pelo menos 8 caracteres.</small>
+            </div>
+          }
+          <button class="entrar" type="submit" [disabled]="ocupado || login.invalid">
+            {{ trocarSenha ? 'Salvar senha e entrar' : 'Acessar minha agenda' }}
+            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+          </button>
+        </form>
+        <a class="outro-login" routerLink="/login"
+          ><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Login de cliente ou dono</a
+        >
+      </div>
+    </section>
+  </main>
+}
